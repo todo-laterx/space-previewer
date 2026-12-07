@@ -33,7 +33,7 @@ class SearchBar(Gtk.Box):
 
         self.entry = Gtk.SearchEntry()
         self.entry.add_css_class("search-entry-flat")
-        self.entry.set_placeholder_text(_("Find in file... (Enter to find next)"))
+        self.entry.set_property("placeholder-text", _("Find in file... (Enter to find next)"))
         self.entry.set_hexpand(False)
         self.append(self.entry)
 
@@ -108,4 +108,4 @@ class SearchBar(Gtk.Box):
         self.lbl_count.set_text(text or "")
 
     def set_placeholder(self, text: str) -> None:
-        self.entry.set_placeholder_text(text)
+        self.entry.set_property("placeholder-text", text)

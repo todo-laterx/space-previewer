@@ -760,7 +760,7 @@ class TextViewer(Gtk.Box):
 
         self.search_entry = Gtk.SearchEntry()
         self.search_entry.add_css_class("search-entry-flat")
-        self.search_entry.set_placeholder_text(_("Find in code... (Enter to find next)"))
+        self.search_entry.set_property("placeholder-text", _("Find in code... (Enter to find next)"))
         self.search_entry.set_hexpand(False)
         self.search_box.append(self.search_entry)
 
