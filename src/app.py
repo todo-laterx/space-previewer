@@ -7,7 +7,7 @@ import gi
 
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Adw, Gio
+from gi.repository import Adw, Gio, GLib
 
 from integrations import StandaloneIntegration
 from window import PreviewWindow
@@ -53,6 +53,13 @@ class SpacePreviewerApp(Adw.Application):
             return ""
         if uri_or_path.startswith("file://"):
             return urllib.parse.unquote(urllib.parse.urlparse(uri_or_path).path)
+        scheme = GLib.uri_parse_scheme(uri_or_path)
+        if scheme and uri_or_path.startswith(f"{scheme}://"):
+            # smb://, sftp://, ... : preview through the gvfs FUSE mount when
+            # there is one. Keep the path as returned: the share name stays
+            # percent-escaped on disk, and turning it back into a URI with Gio
+            # maps it straight back to the remote scheme.
+            return Gio.File.new_for_uri(uri_or_path).get_path() or ""
         return os.path.abspath(uri_or_path)
 
     def show_preview_for_path_or_uri(self, uri_or_path: str, activation_token: str = ""):

@@ -207,6 +207,33 @@ class CoreTests(unittest.TestCase):
             self.integration.visible_changed.assert_called_with(False)
             self.integration.release_startup.assert_called_once()
 
+    def test_local_paths_and_file_uris_are_unchanged(self):
+        cases = (
+            ('file:///tmp/a%20b.txt', '/tmp/a b.txt'),
+            ('/tmp/file', '/tmp/file'),
+            ('notes:2024.txt', os.path.abspath('notes:2024.txt')),
+            ('', ''),
+        )
+        for value, expected in cases:
+            with self.subTest(value=value):
+                self.assertEqual(self.app.normalize_uri_or_path(value), expected)
+
+    def test_remote_uri_resolves_to_gvfs_path(self):
+        fuse_path = '/run/user/1000/gvfs/smb-share:server=host,share=my%20share/a.jpg'
+        with patch('app.Gio.File.new_for_uri') as new_for_uri:
+            new_for_uri.return_value.get_path.return_value = fuse_path
+            self.assertEqual(
+                self.app.normalize_uri_or_path('smb://host/my%20share/a.jpg'), fuse_path)
+            new_for_uri.assert_called_once_with('smb://host/my%20share/a.jpg')
+
+    def test_remote_uri_without_local_path_is_not_previewed(self):
+        with patch('app.Gio.File.new_for_uri') as new_for_uri, patch('app.PreviewWindow') as constructor:
+            new_for_uri.return_value.get_path.return_value = None
+            self.assertEqual(self.app.normalize_uri_or_path('sftp://host/a.txt'), '')
+            self.app.show_preview_for_path_or_uri('sftp://host/a.txt')
+            constructor.assert_not_called()
+            self.integration.release_startup.assert_called_once()
+
     def test_missing_path_releases_startup(self):
         with patch('app.os.path.exists', return_value=False), patch('app.PreviewWindow') as constructor:
             self.app.show_preview_for_path_or_uri('/missing')
